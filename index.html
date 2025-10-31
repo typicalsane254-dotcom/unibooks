@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>UniBooks — Online Bookstore (Prototype)</title>
+  <meta name="description" content="Prototype online bookstore for university students - search textbooks, add to cart, and checkout (mock)." />
+  <style>
+    :root{
+      --accent:#0b74de;
+      --muted:#666;
+      --card:#fff;
+      --bg:#f6f8fb;
+      --maxw:1100px;
+      --radius:12px;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:#0b1a2b;line-height:1.4}
+    .container{max-width:var(--maxw);margin:28px auto;padding:0 18px}
+    header{display:flex;align-items:center;gap:18px;background:linear-gradient(90deg,rgba(11,116,222,0.08),transparent);padding:14px;border-radius:14px}
+    .logo{font-weight:700;color:var(--accent);font-size:1.3rem}
+    .search {flex:1;display:flex;gap:8px}
+    .search input{flex:1;padding:10px 12px;border-radius:10px;border:1px solid #d7e1f4;background:white}
+    nav a{margin-left:8px;text-decoration:none;color:var(--muted);font-weight:600}
+    .hero{display:flex;align-items:center;justify-content:space-between;margin:18px 0}
+    .hero .left{max-width:66%}
+    .hero h1{margin:0;font-size:1.6rem}
+    .button{background:var(--accent);color:white;padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:600}
+    .button.ghost{background:transparent;color:var(--accent);border:1px solid rgba(11,116,222,0.15)}
+    /* grid */
+    .grid{display:grid;grid-template-columns:1fr 320px;gap:18px}
+    .catalog{background:transparent;padding:0}
+    .filters{background:var(--card);padding:12px;border-radius:12px;margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap}
+    .card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+    .product{background:var(--card);padding:12px;border-radius:12px;box-shadow:0 4px 14px rgba(11,20,40,0.04);display:flex;flex-direction:column;gap:8px}
+    .product img{width:100%;height:160px;object-fit:cover;border-radius:8px;background:#eef4ff}
+    .meta{display:flex;justify-content:space-between;align-items:center}
+    .title{font-weight:700;font-size:0.95rem}
+    .author{font-size:0.85rem;color:var(--muted)}
+    .price{font-weight:700;color:var(--accent)}
+    .small{font-size:0.85rem;color:var(--muted)}
+    /* cart */
+    aside.cart{background:var(--card);padding:12px;border-radius:12px;height:fit-content;position:sticky;top:28px}
+    .cart-item{display:flex;gap:8px;align-items:center;border-bottom:1px dashed #eee;padding:8px 0}
+    .cart-item img{width:48px;height:64px;object-fit:cover;border-radius:6px}
+    .qty{display:flex;gap:6px;align-items:center}
+    .muted{color:var(--muted)}
+    .total{font-size:1.1rem;font-weight:800;margin-top:8px}
+    /* checkout modal */
+    .modal{position:fixed;left:0;top:0;width:100%;height:100%;display:none;align-items:center;justify-content:center;background:rgba(6,12,20,0.45);padding:24px;z-index:1200}
+    .modal.show{display:flex}
+    .modal-card{background:white;border-radius:12px;padding:18px;max-width:880px;width:100;box-shadow:0 20px 50px rgba(2,6,23,0.35);max-height:90vh;overflow:auto}
+    .flex{display:flex;gap:12px}
+    .col{flex:1}
+    label{display:block;font-weight:600;margin:8px 0 6px}
+    input[type="text"], input[type="tel"], select{width:100%;padding:10px;border-radius:8px;border:1px solid #e6eef9}
+    footer{margin:28px 0;color:var(--muted);font-size:0.9rem;text-align:center}
+    /* responsive */
+    @media (max-width:920px){
+      .grid{grid-template-columns:1fr}
+      aside.cart{position:relative;top:0}
+      .hero{flex-direction:column;align-items:flex-start;gap:12px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header aria-label="Top navigation">
+      <div class="logo">UniBooks</div>
+
+      <form id="searchForm" class="search" onsubmit="event.preventDefault();applySearch()">
+        <input id="searchInput" type="search" placeholder="Search by course code, title or author (e.g., CS101, Algorithms)"/>
+        <button class="button" type="submit">Search</button>
+      </form>
+
+      <nav aria-label="Primary navigation">
+        <a href="#" onclick="event.preventDefault()">Categories</a>
+        <a href="#" onclick="event.preventDefault()">Bundles</a>
+        <a href="#" onclick="event.preventDefault()">My Account</a>
+        <a href="#" id="cartBtn" onclick="openCartModal()">Cart (<span id="cartCount">0</span>)</a>
+      </nav>
+    </header>
+
+    <div class="hero">
+      <div class="left">
+        <h1>Semester-ready textbooks — delivered or pick up on campus</h1>
+        <p class="small">Search by course code or author. Student discounts available. Try the mock checkout to see flow.</p>
+      </div>
+      <div>
+        <button class="button" onclick="document.getElementById('searchInput').focus()">Shop Now</button>
+      </div>
+    </div>
+
+    <div class="grid" aria-live="polite">
+      <main class="catalog" id="catalog" role="main">
+        <div class="filters" aria-hidden="false">
+          <select id="filterCondition" onchange="renderProducts()">
+            <option value="">All conditions</option>
+            <option value="new">New</option>
+            <option value="used">Used</option>
+          </select>
+
+          <select id="filterFaculty" onchange="renderProducts()">
+            <option value="">All faculties</option>
+            <option value="Engineering">Engineering</option>
+            <option value="Science">Science</option>
+            <option value="Business">Business</option>
+            <option value="Arts">Arts</option>
+          </select>
+
+          <button class="button ghost" onclick="resetFilters()">Reset</button>
+        </div>
+
+        <section id="productGrid" class="card-grid" aria-label="Product listing">
+          <!-- products injected here -->
+        </section>
+      </main>
+
+      <aside class="cart" aria-label="Shopping cart summary">
+        <h3>Cart</h3>
+        <div id="cartItems"></div>
+        <div class="total">Total: KES <span id="cartTotal">0.00</span></div>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button class="button" onclick="openCheckout()">Checkout</button>
